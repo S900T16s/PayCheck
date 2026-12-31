@@ -11,7 +11,7 @@ Web-App für Schichtarbeiter in Luxemburg: Schichten eintragen, Lohn berechnen, 
 ## Daten
 
 - Alle Einträge bleiben auf dem Gerät. Es gibt kein Konto, keinen Server und keine Statistik.
-- Es gibt keine automatische Sicherung. Unter „Sätze“ → „Daten sichern“ regelmäßig eine Datei speichern.
+- Es gibt keine automatische Sicherung. Unter „Sätze“ → „Daten sichern“ regelmäßig eine Datei speichern. Nach 7 Tagen erinnert die App daran.
 - **Sicherungsdateien und Abrechnungen nie in dieses Repository hochladen.** Es ist öffentlich.
 
 ## Dateien
