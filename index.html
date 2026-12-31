@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<title>PayCheck</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="PayCheck">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; form-action 'none'; base-uri 'none'">
+<meta name="theme-color" content="#00463c"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="Schichten eintragen, Lohn berechnen, Abrechnung prüfen">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+@font-face{font-family:"Inter";font-weight:400;font-display:swap;src:url(fonts/inter-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-weight:500;font-display:swap;src:url(fonts/inter-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-weight:600;font-display:swap;src:url(fonts/inter-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Inter Tight";font-weight:600;font-display:swap;src:url(fonts/inter-tight-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Inter Tight";font-weight:700;font-display:swap;src:url(fonts/inter-tight-latin-700-normal.woff2) format("woff2")}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#071a16);--ink:light-dark(#0c1f1b,#e9f3ee);--mut:light-dark(#50625d,#9db5ad);--line:light-dark(#d9e2de,#1d3a33);--soft:light-dark(#eef4f1,#0f2a24);--head:light-dark(#00463c,#003029);--lime:#e6f5c8;--act:light-dark(#00463c,#cdeaa0);--onact:light-dark(#fff,#062019);--bad:light-dark(#c2331d,#ff8f7b);--early:light-dark(#e6f5c8,#3c5a1e);--late:light-dark(#a9dccb,#1c6352);--night:light-dark(#00463c,#a9dccb);--onnight:light-dark(#fff,#062019);--off:light-dark(#ffe3a6,#6b4c0c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}html{scroll-padding-bottom:100px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,.big{font-family:"Inter Tight",Inter,system-ui,sans-serif;font-weight:700;line-height:1.1;margin:0}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;min-height:44px}
+:focus-visible{outline:3px solid #ff6f59;outline-offset:2px}
+.w{max-width:620px;margin:auto;padding-inline:max(16px,env(safe-area-inset-left))}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:var(--head);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 0 20px}
+.mon{display:flex;align-items:center;justify-content:space-between}.mon h1{font-size:26px;text-align:center}.mon button{width:44px;font-size:30px;line-height:1}
+#sub{color:var(--lime);text-align:center;margin:0 0 14px;font-size:15px}
+#hero .big{font-size:46px;text-align:center}#hero p{margin:4px 0 0;text-align:center;color:var(--lime)}
+.f2{grid-template-columns:repeat(2,minmax(0,1fr))!important}.f2 b{font-size:34px!important}.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.figs div{text-align:center;font-size:13px;color:var(--lime)}.figs b{display:block;font:700 23px/1.2 "Inter Tight",sans-serif;color:#fff}
+.bar{display:flex;height:16px;margin-top:16px;border-radius:4px;overflow:hidden}.bar i{display:block}
+.key{display:flex;justify-content:space-between;font-size:13px;margin-top:6px;gap:8px}
+#msg{background:var(--off);padding:10px 16px;text-align:center;font-size:15px}#msg:empty{display:none}
+main{padding:16px 0 calc(100px + env(safe-area-inset-bottom))}
+</style>
+<header><div class="w"><div class="mon"><button id="prev" aria-label="Voriger Monat">‹</button><h1 id="title">PayCheck</h1><button id="next" aria-label="Nächster Monat">›</button></div><p id="sub"></p><div id="hero"></div></div></header>
+<div id="msg" role="status">Daten werden geladen …</div>
+<style>
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.cal span{text-align:center;font-size:13px;color:var(--mut)}
+.cal button{min-height:62px;border-radius:8px;background:var(--soft);padding:5px 1px;display:flex;flex-direction:column;align-items:center;gap:3px;overflow:hidden}
+.cal b{font-size:16px;line-height:1.2}.cal small{font-size:13px;line-height:1.15;letter-spacing:-.03em}
+.cal .e{background:var(--early)}.cal .l{background:var(--late)}.cal .n{background:var(--night);color:var(--onnight)}.cal .o{background:var(--off)}
+.cal .today{box-shadow:inset 0 0 0 2px #ff6f59}.cal .hol b{color:var(--bad);text-decoration:underline}.cal .n.hol b{color:inherit}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:11px 0;border-bottom:1px solid var(--line)}.row small{grid-column:1;color:var(--mut);font-size:14px}.row .num{font-weight:600;grid-row:1;grid-column:2}.row.sum{font-weight:700;border-bottom:2px solid var(--act)}
+h2{font-size:21px;margin:24px 0 6px}main h2:first-child{margin-top:4px}
+.f{display:grid;grid-template-columns:minmax(0,1fr) 132px;gap:2px 12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.f small{color:var(--mut);display:block;font-size:14px}
+input,select{width:100%;height:44px;border:1px solid var(--line);border-radius:8px;background:var(--soft);padding:0 10px;font-size:16px}input.num{text-align:right}input[type=time],input[type=date]{-webkit-appearance:none;appearance:none}input::-webkit-date-and-time-value{text-align:left}
+.d{font-size:14px;grid-column:1/-1;color:var(--mut)}.bad{color:var(--bad);font-weight:600}
+.pm{display:grid;grid-template-columns:44px 1fr;gap:4px}.pm button,.x{background:var(--soft);border:1px solid var(--line);border-radius:8px;font-weight:600}
+.li{display:grid;grid-template-columns:1fr 1fr 44px;gap:8px;padding:6px 0}.li.s{grid-template-columns:1.1fr 1fr 1fr 44px;gap:5px}.li.s input{padding:0 5px}
+.btn{background:var(--act);color:var(--onact);border-radius:10px;font-weight:600;padding:0 16px;min-height:48px}.btn2{background:var(--soft);color:var(--ink);border-radius:10px;font-weight:600;padding:0 16px;min-height:48px}
+.note{color:var(--mut);font-size:15px}
+nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:2}nav div{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));max-width:620px;margin:auto}
+nav button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0;font-size:13px;color:var(--mut);min-height:58px}nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}nav [aria-current]{color:var(--act);font-weight:600}
+dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:620px;max-height:92%;border-radius:18px 18px 0 0;background:var(--bg);color:var(--ink)}dialog::backdrop{background:#0009}
+.sh{padding:16px 16px calc(16px + env(safe-area-inset-bottom));display:grid;gap:14px}.top{display:flex;justify-content:space-between;align-items:center}.top h2{margin:0}
+.chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.chips button{background:var(--soft);border-radius:10px;padding:6px 4px;font-weight:600;font-size:15px;line-height:1.2}.chips small{display:block;font-weight:400;font-size:13px}.chips [aria-pressed=true]{background:var(--act);color:var(--onact)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}label.t{font-size:14px;color:var(--mut);display:grid;gap:3px}label.t input{color:var(--ink)}
+.sv{position:sticky;bottom:0;background:var(--bg);padding:8px 0}.ck{display:flex;align-items:center;gap:10px;min-height:44px}.ck input{width:24px;height:24px;accent-color:#00806b}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(76px + env(safe-area-inset-bottom));max-width:588px;margin:auto;background:var(--ink);color:var(--bg);border-radius:10px;padding:4px 14px;display:flex;justify-content:space-between;align-items:center;min-height:48px;z-index:3}#toast[hidden]{display:none}#toast button{font-weight:700;text-decoration:underline}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.seg button{background:var(--soft);border-radius:10px;font-weight:600;min-height:48px}.seg [aria-pressed=true]{background:var(--act);color:var(--onact)}
+</style>
+<main class="w" id="main"></main>
+<nav aria-label="Bereiche"><div id="nav"></div></nav>
+<div id="toast" role="status" hidden></div>
+<dialog id="dlg" aria-label="Tag bearbeiten"><div class="sh" id="sheet"></div></dialog>
+<script src="store.js"></script>
+<script>
+/*CALC*/
+const r2=x=>Math.sign(x)*Math.round(+(Math.abs(x)*100).toFixed(6))/100,r4=x=>Math.round(+(x*1e4).toFixed(6))/1e4;
+const pad=n=>String(n).padStart(2,'0'),iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()),day=s=>{const[a,b,c]=s.split('-');return new Date(+a,b-1,+(c||1),12)};
+const addM=(m,k)=>{const d=day(m);d.setMonth(d.getMonth()+k);return iso(d).slice(0,7)},addD=(s,k)=>{const d=day(s);d.setDate(d.getDate()+k);return iso(d)};
+const DEF={pay:'m',tier:0,oth:1,ots1:.4,brk:0,wages:[],hrs:173,shift:8,nshift:8,ns:'22:00',ne:'06:00',off:0,ot:1,ots:.4,n:0,su:.7,ho:2,vac:0,p13:0,m13:12,hc:.028,cash:.0025,pen:.085,dep:.014,exm:0,tax:.4094,tfrom:2663.54,t13:.4205,fix:0,sick:0,va:0,mva:6,hfree:8,vg:[],acc:{d:'',u:null,z:null},otc:1.5,abat:[{d:'2025-12-01',v:675.93},{d:'2026-06-01',v:692.83},{d:'2027-01-01',v:719.15}],shifts:[{t:'Früh',a:'06:00',b:'14:00'},{t:'Spät',a:'14:00',b:'22:00'},{t:'Nacht',a:'22:00',b:'06:00'}]};
+const hols={};
+function holiday(s){const y=+s.slice(0,4);if(!hols[y]){const a=y%19,b=y/100|0,c=y%100,d=b>>2,e=b%4,g=(8*b+13)/25|0,h=(19*a+b-d-g+15)%30,i=c>>2,k=c%4,l=(32+2*e+2*i-h-k)%7,m=(a+11*h+22*l)/451|0,q=h+l-7*m+114,E=y+'-'+pad(q/31|0)+'-'+pad(q%31+1);
+ hols[y]={[y+'-01-01']:'Neujahr',[addD(E,1)]:'Ostermontag',[y+'-05-01']:'Tag der Arbeit',[y+'-05-09']:'Europatag',[addD(E,39)]:'Christi Himmelfahrt',[addD(E,50)]:'Pfingstmontag',[y+'-06-23']:'Nationalfeiertag',[y+'-08-15']:'Mariä Himmelfahrt',[y+'-11-01']:'Allerheiligen',[y+'-12-25']:'1. Weihnachtstag',[y+'-12-26']:'2. Weihnachtstag'}}return hols[y][s]||''}
+const min=t=>{const[a,b]=t.split(':');return a*60+ +b};
+// Sollzeit: Länge der eigenen Schicht mit gleichem Beginn, sonst nachts bis 06:30, sonst der Standardwert
+function soll(t,a,S){const p=(S.shifts||[]).find(q=>q.a==t&&q.b);if(p){const l=min(p.b)-a;return l>0?l:l+1440}return a>=1260?Math.min(S.shift*60,1830-a):S.shift*60+(+S.brk||0)}
+function calcDay(s,e,S){const z={h:0,x:0,o1:0,ot:0,os:0,oc:0,ou:0,n:0,su:0,ho:0};if(!e||!e.a||!e.b||!'AZ'.includes(e.k))return z;
+ const a=min(e.a);let x=min(e.b);if(x<=a)x+=1440;const y=x,b=a+(e.late||0)*60;x=Math.max(b,x-((e.early||0)+(e.uv||0))*60);const ns=min(S.ns),ne=min(S.ne),o=(p,q)=>Math.max(0,Math.min(x,q)-Math.max(b,p));
+ const d1=Math.max(0,Math.min(x,1440)-b),d2=Math.max(0,x-Math.max(b,1440)),t=addD(s,1),H=v=>r2(v/60);
+ z.h=H(Math.max(0,x-b));z.ot=e.k=='Z'?z.h:H(Math.max(0,y-a-soll(e.a,a,S)));// Überstunden: 0 ausbezahlt, 1 Zeitkonto, 2 Stunde aufs Urlaubskonto und Zuschlag ausbezahlt
+ z.x=z.os=z.ot;if(e.oc==1){z.oc=z.ot;z.ot=z.os=0}if(e.oc==2){z.ou=z.ot;z.ot=0}z.n=H(o(0,ne)+o(ns,1440+ne)+o(1440+ns,2880));
+ z.su=H((day(s).getDay()==0?d1:0)+(day(t).getDay()==0?d2:0));z.ho=H((holiday(s)?d1:0)+(holiday(t)?d2:0));if(S.tier)z.o1=Math.min(z.os,+S.oth||0);
+ if(+S.brk&&z.h>0){const k=Math.max(0,z.h-S.brk/60)/z.h;for(const f of['h','n','su','ho'])z[f]=r2(z[f]*k)}return z}
+const at=(l,s)=>{let r=null;for(const w of l)if(w.d&&w.d<=s&&(!r||w.d>r.d))r=w;return r?+w0(r.v):0},w0=v=>v||0;
+function sums(m,D,S){const t={h:0,x:0,o1:0,base:0,ot:0,os:0,oc:0,ou:0,n:0,su:0,ho:0,vac:0,sick:0,c:0};for(const s in D)if(s.startsWith(m)){const z=calcDay(s,D[s],S);for(const k in z)t[k]=r2(t[k]+z[k]);t.c++;const e=D[s];t.base=r2(t.base+('AZ'.includes(e.k)?Math.max(0,z.h-z.x)+(e.late||0)+(e.early||0)+(e.uv||0):'USKCH'.includes(e.k)?S.shift:0));if('US'.includes(D[s].k)&&!holiday(s))t.vac+=S.shift;if('AZ'.includes(D[s].k))t.vac=r2(t.vac+(D[s].uv||0));if(D[s].k=='K')t.sick+=S.shift}return t}
+// Urlaub und Krankheit: Satz von der Abrechnung, sonst der letzte bekannte Anteil am Stundensatz, sonst der Wert unter Sätze
+function lastRate(f,p,hw,S,L,fix,LS){if(L[f]!=null)return{r:L[f],calc:lastRate(f,p,hw,S,{},fix,LS).calc,src:'slip'};let b='';for(const k in LS||{})if(k<p&&k>b&&LS[k][f]!=null)b=k;const w=b&&at(S.wages,b+'-01')/(S.pay=='h'?1:S.hrs),r=r4(w?LS[b][f]/w*hw:hw*fix);return{r,calc:r,src:w?'last':'fix',from:b}}
+function calc(p,D,S,L,LS){L=L||{};const m=addM(p,-S.off),t=sums(m,D,S),std=S.pay=='h',hw=std?at(S.wages,m+'-01'):at(S.wages,p+'-01')/S.hrs,wage=std?r2(t.base*hw):at(S.wages,p+'-01'),q=(h,k)=>{const r=r4(hw*k);return{h,r,v:r2(h*r)}};
+ const R={ot:q(t.ot,S.ot),ots:q(r2(t.os-t.o1),S.ots),ots1:q(t.o1,S.ots1),n:q(t.n,S.n),su:q(t.su,S.su),ho:q(t.ho,S.ho),},V=lastRate('vacr',p,hw,S,L,S.vac,LS),VS=lastRate('sickr',p,hw,S,L,S.sick,LS);R.vac={h:t.vac,r:V.r,v:r2(t.vac*V.r)};R.sick={h:t.sick,r:VS.r,v:r2(t.sick*VS.r)};
+ const OS=r2(R.ots.v+R.ots1.v),x13=+p.slice(5)==S.m13?r2((std?hw*S.hrs:wage)*S.p13):0,xva=+p.slice(5)==S.mva?+S.va||0:0,bonus=L.bonus||0,reg=L.reg||0,np=r2(x13+xva+bonus);
+ const gross=r2(wage+R.ot.v+OS+R.n.v+R.su.v+R.ho.v+R.vac.v+R.sick.v+reg+np),nb=gross-R.ot.v-OS;
+ const hc=r2((gross-OS)*S.hc),cash=r2((nb-np)*S.cash),pen=r2(nb*S.pen),dep=r2(Math.max(0,gross-OS-at(S.abat,p+'-01'))*S.dep),n13=np-r2(np*S.hc)-r2(np*S.pen);
+ const taxable=gross?r2(gross-hc-cash-pen-(R.ot.v+OS-r2(R.ot.v*S.hc))-R.n.v-R.su.v-R.ho.v-S.exm):0,est=gross?r2(r2(Math.max(0,taxable-n13-S.tfrom)*S.tax)+r2(n13*S.t13)):0,tax=L.tax??est;
+ return{m,t,hw,std,wage,R,V,VS,x13,xva,bonus,reg,gross,hc,cash,pen,dep,soc:r2(hc+cash+pen+dep),taxable,est,tax,other:L.other||0,net:gross?r2(gross-hc-cash-pen-dep-tax+(L.other||0)-S.fix):0}}
+// Stundenkonten: alle Bewegungen eines Arbeitsmonats. a = u (Urlaub) oder z (Zeitkonto)
+function moves(m,D,S){const o=[],n=new Date(+m.slice(0,4),+m.slice(5),0).getDate();for(let i=1;i<=n;i++){const s=m+'-'+pad(i),e=D[s],H=holiday(s),add=(a,t,h)=>o.push({s,a,t,h:r2(h)});
+ if(!e||!e.k){if(H)add('','?',0);continue}
+ if(e.k=='U')add('u',H?'uh':'u',H?0:-S.shift);if(e.k=='S')add('u','us',0);
+ if(H&&'AZF'.includes(e.k))add('z','h',e.k=='F'?S.hfree:S.shift);
+ if(e.k=='C')add('z','c',-S.shift);
+ if('AZ'.includes(e.k)){if(e.late||e.early)add('z','l',-(e.late||0)-(e.early||0));if(e.uv)add('u','uv',-e.uv);const z=calcDay(s,e,S);if(z.oc)add('z','o',z.oc*S.otc);if(z.ou)add('u','ou',z.ou)}}return o}
+function konto(m,D,S){const M=moves(m,D,S),f=t=>r2(M.filter(x=>t.includes(x.t)).reduce((a,x)=>a+x.h,0)),K={M,uo:-f(['u','uv'])||0,hc:f(['h']),oc:f(['o','ou']),oz:f(['o']),ou:f(['ou']),cd:-f(['c','l'])||0,g:grant(m,S),u0:null,z0:null,ur:null,zr:null},a=S.acc||{};
+ if(a.d&&a.d.slice(0,7)<=m){let u=a.u,z=a.z;for(let k=a.d.slice(0,7),i=0;i<240;i++,k=addM(k,1)){if(k==m){K.u0=u;K.z0=z}const q=moves(k,D,S);if(u!=null)u=r2(u+grant(k,S)+q.reduce((p,x)=>p+(x.a=='u'?x.h:0),0));if(z!=null)z=r2(z+q.reduce((p,x)=>p+(x.a=='z'?x.h:0),0));if(k==m)break}K.ur=u;K.zr=z}return K}
+function grant(m,S){return r2((S.vg||[]).reduce((a,x)=>a+(x.d&&x.d.slice(0,7)==m?+x.v||0:0),0))}
+/*END*/
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const TR={
+"Der Speicher ist voll.":["Storage is full.", "La mémoire est pleine."],
+"Deine Daten":["Your data", "Tes données"],
+"Alles liegt nur auf diesem Gerät. Sichere regelmäßig eine Datei, zum Beispiel in iCloud Drive.":["Everything stays on this device only. Save a backup file regularly, for example to iCloud Drive.", "Tout reste uniquement sur cet appareil. Enregistre régulièrement une sauvegarde, par exemple dans iCloud Drive."],
+"Letzte Sicherung: {0}.":["Last backup: {0}.", "Dernière sauvegarde : {0}."],
+"Noch keine Sicherung.":["No backup yet.", "Aucune sauvegarde."],
+"Daten sichern":["Back up data", "Sauvegarder les données"],
+"Sicherung einlesen":["Restore backup", "Restaurer une sauvegarde"],
+"Alle Daten löschen":["Delete all data", "Supprimer toutes les données"],
+"Alle Beträge sind Schätzungen ohne Gewähr.":["All amounts are estimates without guarantee.", "Tous les montants sont des estimations sans garantie."],
+"Sicherung erstellt":["Backup created", "Sauvegarde créée"],
+"Sichern hat nicht geklappt.":["Backup failed.", "La sauvegarde a échoué."],
+"Wirklich alle Schichten, Abrechnungen und Einstellungen auf diesem Gerät löschen?":["Really delete all shifts, payslips and settings on this device?", "Vraiment supprimer tous les postes, fiches de paie et réglages de cet appareil ?"],
+"Alles gelöscht":["Everything deleted", "Tout est supprimé"],
+"Die Sicherung ersetzt alle Daten auf diesem Gerät. Fortfahren?":["The backup replaces all data on this device. Continue?", "La sauvegarde remplace toutes les données de cet appareil. Continuer ?"],
+"Sicherung eingelesen":["Backup restored", "Sauvegarde restaurée"],
+"Das ist keine Sicherung von PayCheck.":["This is not a PayCheck backup.", "Ce n’est pas une sauvegarde PayCheck."],
+"Stundenlohn":["Hourly wage", "Salaire horaire"],
+"Lohnart":["Pay type", "Type de salaire"],
+"Stundenlohn brutto":["Gross hourly wage", "Salaire horaire brut"],
+"Überstunden, Zuschlag Stufe 1":["Overtime supplement, tier 1", "Majoration heures sup., niveau 1"],
+"Überstunden, Zuschlag Stufe 2":["Overtime supplement, tier 2", "Majoration heures sup., niveau 2"],
+"Trag unter „Sätze“ zuerst deinen Lohn ein. Bei Stundenlohn braucht die App auch Schichten.":["First enter your wage under “Rates”. With an hourly wage the app also needs shifts.", "Indique d’abord ton salaire sous « Taux ». Au salaire horaire, il faut aussi saisir des postes."],
+"Normale Stunden":["Regular hours", "Heures normales"],
+"Bezahlte Stunden ohne Überstunden":["Paid hours without overtime", "Heures payées hors heures sup."],
+"Stunden mit Überstundenzuschlag":["Supplement overtime, hours", "Heures avec majoration"],
+"Zuschlag für die ersten Stunden":["Supplement for the first hours", "Majoration des premières heures"],
+"Gilt für die ersten … Stunden pro Tag":["Applies to the first … hours per day", "Pour les … premières heures par jour"],
+"Zuschlag danach":["Supplement after that", "Majoration ensuite"],
+"Überstundenzuschlag":["Overtime supplement", "Majoration des heures sup."],
+"Ein Satz":["One rate", "Un seul taux"],
+"Zwei Stufen pro Tag":["Two tiers per day", "Deux niveaux par jour"],
+"Unbezahlte Pause pro Schicht (Minuten)":["Unpaid break per shift (minutes)", "Pause non payée par poste (minutes)"],
+"0, wenn die Pause bezahlt ist":["0 if the break is paid", "0 si la pause est payée"],
+"Zum Beispiel Zusatzversicherung":["For example supplementary insurance", "Par exemple assurance complémentaire"],
+"Gesamter Bruttolohn":["Gross", "Salaire brut total"],
+"Auszahlung nach allen Abzügen":["Net to pay", "Montant versé après retenues"],
+"Nachtzuschlag, Stunden":["Night Supplement, hours", "Supplément de nuit, heures"],
+"Sonntagszuschlag, Stunden":["Supplement Sunday, hours", "Supplément du dimanche, heures"],
+"Feiertagszuschlag, Stunden":["Holiday suppl, hours", "Supplément jour férié, heures"],
+"Ausbezahlte Überstunden, Stunden":["Overtime hours, hours", "Heures sup. payées, heures"],
+"Zuschlag 50 %, Stunden":["Supplement overtime 50%, hours", "Majoration 50 %, heures"],
+"Urlaubszuschlag, Stunden":["Vacation supplement, hours", "Supplément de congé, heures"],
+"Stundensatz vom Urlaubszuschlag. Leer: berechnet":["Vacation supplement, “Hourly rate”. Empty: calculated", "Taux horaire du supplément de congé. Vide : calculé"],
+"Krankheitszuschlag, Stunden":["Sickness Supplement, hours", "Supplément maladie, heures"],
+"Stundensatz vom Krankheitszuschlag. Leer: berechnet":["Sickness Supplement, “Hourly rate”. Empty: calculated", "Taux horaire du supplément maladie. Vide : calculé"],
+"Einmalzahlungen mitrechnen. Leer: geschätzt":["Income taxes, including one-off payments. Empty: estimated", "Primes uniques comprises. Vide : estimé"],
+"Zum Beispiel Schmutzzulage":["For example Dirty job premium", "Par exemple prime de salissure"],
+"Zum Beispiel Gewinnbeteiligung":["For example Profit sharing", "Par exemple participation aux bénéfices"],
+"Sachleistungen und Krankengeld":["Legal health care and cash", "Soins et indemnités en espèces"],
+"Gesetzliche Rente":["Legal pension", "Pension légale"],
+"Gesetzliche Pflegeversicherung":["Dependency insurance", "Assurance dépendance légale"],
+"Arzt, Medikamente, Krankenhaus":["Legal health care", "Médecin, médicaments, hôpital"],
+"Lohnersatz bei Krankheit":["Legal health cash", "Revenu de remplacement en cas de maladie"],
+"Einmal im Jahr":["Vacation allowance, once a year", "Une fois par an"],
+"Zusatzversicherung Swisslife":["Swisslife contribution", "Assurance complémentaire Swisslife"],
+"Urlaubstage × Stunden, Kürzel VAC":["VAC days × hours", "Jours de congé × heures, code VAC"],
+"Als Freizeit gutgeschrieben, nicht ausbezahlt":["Suppl. Compensated: Holid.", "Crédité en repos, non payé"],
+"Als Freizeit gutgeschrieben: Stunden + Zuschlag":["Suppl. Compensated: OverT + OverTSup", "Crédité en repos : heures + majoration"],
+"Ganze Tage (CMP) und einzelne Stunden (OTC)":["CMP days × hours + OTC", "Journées (CMP) et heures isolées (OTC)"],
+"Tipp die Stunden vom monatlichen Stundenzettel ab. Abzüge ohne Minus.":["Type in the hours from the Monthly Info List. Deductions without a minus.", "Saisis les heures de la feuille mensuelle. Déductions sans signe moins."],
+"Sonderurlaub":["Special leave", "Congé spécial"],
+"Sonder":["Special", "Spécial"],
+"Sonderurlaub, nicht abgezogen":["Special leave, not deducted", "Congé spécial, non déduit"],
+"Letzter bekannter Satz, Abrechnung {0}":["Last known rate, {0} payslip", "Dernier taux connu, fiche de paie : {0}"],
+"Satz aus „Sätze“":["Rate from “Rates”", "Taux de « Taux »"],
+"Krankheitszuschlag":["Sickness supplement", "Supplément maladie"],
+"Urlaubsgeld":["Vacation allowance", "Allocation de vacances"],
+"Einmalprämien":["One-off bonuses", "Primes uniques"],
+"Weitere Zuschläge":["Other supplements", "Autres suppléments"],
+"Sickness Supplement, Stunden":["Sickness Supplement, hours", "Sickness Supplement, heures"],
+"Krank, Satz pro Stunde":["Sick, rate per hour", "Maladie, taux horaire"],
+"Sickness Supplement, „Hourly rate“. Leer: berechnet":["Sickness Supplement, “Hourly rate”. Empty: calculated", "Sickness Supplement, « Hourly rate ». Vide : calculé"],
+"Zum Beispiel Dirty job premium":["For example Dirty job premium", "Par exemple Dirty job premium"],
+"Einmalprämien brutto":["One-off bonuses, gross", "Primes uniques brutes"],
+"Zum Beispiel Profit sharing":["For example Profit sharing", "Par exemple Profit sharing"],
+"Gilt nur, solange noch kein Satz von einer Abrechnung da ist":["Only used until a payslip rate is available", "Seulement tant qu’aucun taux de fiche de paie n’est connu"],
+"Urlaubsgeld kommt im Monat":["Vacation allowance is paid in month", "Allocation versée au mois"],
+"6 = Juni":["6 = June", "6 = juin"],
+"Beginn ab 20:00, wenn sie nicht in deiner Liste steht":["Starting at 20:00 or later, if not in your list", "Début dès 20:00, si absent de ta liste"],
+"Gutschrift, wenn der Feiertag frei ist":["Credit when the holiday is a day off", "Crédit si le férié est un jour de repos"],
+"Stunden. Gearbeitet: eine ganze Schicht":["Hours. If worked: a full shift", "Heures. Si travaillé : un poste entier"],
+"Stundenweise frei":["Hours off", "Heures libres"],
+"Zeitausgleich am Anfang (Std.)":["Time off at the start (h)", "Récupération au début (h)"],
+"Zeitausgleich am Ende (Std.)":["Time off at the end (h)", "Récupération à la fin (h)"],
+"Urlaub am Ende (Std.)":["Leave at the end (h)", "Congé à la fin (h)"],
+"Urlaub, stundenweise":["Leave, hours", "Congé, heures"],
+"Überstd. aufs Urlaubskonto":["Overtime to leave account", "H. sup. au compte congés"],
+"Überstunden aufs Urlaubskonto":["Overtime to leave account", "Heures sup. au compte congés"],
+"Supplement overtime 50%, Stunden":["Supplement overtime 50%, hours", "Supplement overtime 50%, heures"],
+"Auszahlen":["Pay out", "Payer"],
+"Stunde + Zuschlag":["Hour + supplement", "Heure + majoration"],
+"Stunde × 1,5":["Hour × 1.5", "Heure × 1,5"],
+"Zuschlag bezahlt":["Supplement paid", "Majoration payée"],
+"Konten":["Balances", "Comptes"],
+"Urlaub und Zeitausgleich prüfen":["Check leave and time off", "Vérifier congés et récupération"],
+"{0} Tage":["{0} days", "{0} jours"],
+"Urlaub übrig, Std.":["Leave left, h", "Congé restant, h"],
+"Zeitkonto, Std.":["Time account, h", "Compte temps, h"],
+"Kontrolle: {0}":["Check: {0}", "Contrôle : {0}"],
+"Urlaub abgezogen":["Leave deducted", "Congé déduit"],
+"VAC-Tage × Stunden":["VAC days × hours", "Jours VAC × heures"],
+"Urlaub, Reststand":["Leave, balance", "Congé, solde"],
+"Nur wenn er auf dem Zettel steht":["Only if shown on the sheet", "Seulement s’il figure sur la feuille"],
+"Feiertag gutgeschrieben":["Holiday credited", "Férié crédité"],
+"Suppl. Compensated: Holid.":["Suppl. Compensated: Holid.", "Suppl. Compensated: Holid."],
+"Überstunden gutgeschrieben":["Overtime credited", "Heures sup. créditées"],
+"Suppl. Compensated: OverT + OverTSup":["Suppl. Compensated: OverT + OverTSup", "Suppl. Compensated: OverT + OverTSup"],
+"Zeitausgleich abgezogen":["Time off deducted", "Récupération déduite"],
+"CMP-Tage × Stunden + OTC":["CMP days × hours + OTC", "Jours CMP × heures + OTC"],
+"Zeitkonto, Reststand":["Time account, balance", "Compte temps, solde"],
+"Feiertag im Urlaub, nicht abgezogen":["Holiday during leave, not deducted", "Férié pendant le congé, non déduit"],
+"Feiertag, Gutschrift":["Holiday, credit", "Férié, crédit"],
+"Zeitausgleich, ganzer Tag":["Time off, full day", "Récupération, journée"],
+"Zeitausgleich, stundenweise":["Time off, hours", "Récupération, heures"],
+"Überstunden, Gutschrift":["Overtime, credit", "Heures sup., crédit"],
+"Feiertag ohne Eintrag":["Holiday without entry", "Férié sans saisie"],
+"Trag unten den Startstand ein, dann rechnet die App mit.":["Enter the starting balance below and the app will calculate this.", "Saisis le solde de départ ci-dessous pour activer le calcul."],
+"Laut Stundenzettel":["From the time sheet", "Selon la feuille d’heures"],
+"Tipp die Stunden vom Monthly Info List ab. Abzüge ohne Minus.":["Type in the hours from the Monthly Info List. Deductions without a minus.", "Saisis les heures de la Monthly Info List. Déductions sans signe moins."],
+"Laut Abrechnung {0}":["From the {0} payslip", "Selon la fiche de paie : {0}"],
+"Noch nicht unter „Vergleich“ eingetragen. Berechnet: {0}":["Not yet entered under “Compare”. Calculated: {0}", "Pas encore saisi sous « Comparer ». Calculé : {0}"],
+"Bewegungen":["Movements", "Mouvements"],
+"In diesem Monat gibt es keine Bewegungen.":["No movements this month.", "Aucun mouvement ce mois-ci."],
+"Urlaubskonto":["Leave account", "Compte congés"],
+"Zeitkonto":["Time account", "Compte temps"],
+"Stand am 1.":["Balance on the 1st", "Solde au 1er"],
+"Neuer Urlaub":["New leave", "Nouveau congé"],
+"Genommen":["Taken", "Pris"],
+"Stand am Monatsende":["Balance at month end", "Solde en fin de mois"],
+"Feiertage":["Holidays", "Jours fériés"],
+"Zeitausgleich":["Time off", "Récupération"],
+"Startstand":["Starting balance", "Solde de départ"],
+"Stand am 1. des gewählten Monats, bevor etwas abgezogen wurde. Ab dann rechnet die App weiter.":["Balance on the 1st of the chosen month, before any deductions. The app continues from there.", "Solde au 1er du mois choisi, avant toute déduction. L’application calcule ensuite."],
+"Ab Monat":["From month", "À partir du mois"],
+"Urlaub in Stunden":["Leave in hours", "Congé en heures"],
+"Zeitkonto in Stunden":["Time account in hours", "Compte temps en heures"],
+"Zum Beispiel dein Jahresurlaub am 1. Januar, in Stunden: Tage × {0}.":["For example your yearly leave on 1 January, in hours: days × {0}.", "Par exemple ton congé annuel au 1er janvier, en heures : jours × {0}."],
+"Stunden":["Hours", "Heures"],
+"Überstd. aufs Zeitkonto":["Overtime to time account", "H. sup. au compte temps"],
+"Überstunden aufs Zeitkonto statt ausbezahlt":["Overtime to time account instead of paid", "Heures sup. au compte temps au lieu d’être payées"],
+'Voriger Monat':['Previous month','Mois précédent'],'Nächster Monat':['Next month','Mois suivant'],'Bereiche':['Sections','Rubriques'],'Tag bearbeiten':['Edit day','Modifier le jour'],
+'Schichten':['Shifts','Horaires'],'Lohn':['Pay','Salaire'],'Vergleich':['Compare','Comparer'],'Sätze':['Rates','Taux'],
+'Daten werden geladen …':['Loading your data …','Chargement des données …'],
+'Rückgängig':['Undo','Annuler'],
+'Nicht gespeichert. Prüf die Verbindung und versuch es noch einmal.':['Not saved. Check your connection and try again.','Non enregistré. Vérifie la connexion et réessaie.'],
+'Prüfen':['Check','À vérifier'],'Stimmt':['Correct','Correct'],'Noch offen':['Still open','En attente'],'offen':['open','en attente'],
+'Sätze und Lohn':['Rates and pay','Taux et salaire'],
+'Zählt für die Abrechnung {0}':['Counts for the {0} payslip','Compte pour la fiche de paie : {0}'],
+'Änderungen gelten sofort überall':['Changes apply everywhere at once','Les changements s’appliquent partout'],
+'Zuschläge aus {0}':['Supplements from {0}','Suppléments de : {0}'],
+'Nacht':['Night','Nuit'],'Sonntag':['Sunday','Dimanche'],'Feiertag':['Holiday','Férié'],'Überstd.':['Overtime','H. sup.'],'Früh':['Early','Matin'],'Spät':['Late','Après-midi'],'Tag':['Day','Jour'],'Neu':['New','Nouveau'],
+'netto von {0} brutto':['net from {0} gross','net sur {0} brut'],'Netto':['Net','Net'],'Steuer':['Tax','Impôt'],'Abgaben':['Social','Cotisations'],
+'Trag unter „Sätze“ zuerst deinen Monatslohn ein.':['First enter your monthly wage under “Rates”.','Indique d’abord ton salaire mensuel sous « Taux ».'],
+'Die Abrechnung passt zu deinen Schichten.':['The payslip matches your shifts.','La fiche de paie correspond à tes horaires.'],
+'Mindestens ein Wert weicht ab, siehe unten.':['At least one value differs, see below.','Au moins une valeur diffère, voir ci-dessous.'],
+'Tipp die Werte von deiner Abrechnung ab.':['Type in the values from your payslip.','Saisis les valeurs de ta fiche de paie.'],
+'{0} bis {1}':['{0} to {1}','de {0} à {1}'],'leer':['empty','vide'],
+'Arbeit':['Work','Travail'],'Zusatzschicht':['Extra shift','Poste supplémentaire'],'Urlaub':['Leave','Congé'],'Krank':['Sick','Maladie'],'Ausgleich':['Time off','Récup.'],'Feiertag frei':['Holiday off','Férié chômé'],'Frei':['Off','Repos'],
+'Ausgl.':['Comp.','Récup.'],'Feiert.':['Hol.','Férié'],'_Krank':['Sick','Malade'],
+'{0} Stunden gearbeitet':['{0} hours worked','{0} heures travaillées'],'{0} Stunden Urlaub':['{0} hours of leave','{0} heures de congé'],
+'Tipp auf einen Tag, um die Schicht einzutragen.':['Tap a day to enter the shift.','Touche un jour pour saisir le poste.'],
+'Std.':['h','h'],
+'Brutto':['Gross','Brut'],'Monatslohn':['Monthly wage','Salaire mensuel'],'Überstunden':['Overtime','Heures supplémentaires'],'Überstunden, Zuschlag':['Overtime supplement','Majoration heures sup.'],'Urlaubszuschlag':['Leave supplement','Supplément de congé'],'13. Monat':['13th month','13e mois'],'Prämien':['Bonuses','Primes'],
+'Abzüge':['Deductions','Retenues'],'Krankenversicherung':['Health insurance','Assurance maladie'],'Legal health care und cash':['Legal health care and cash','Legal health care et cash'],'Rente':['Pension','Pension'],'Pflegeversicherung':['Dependency insurance','Assurance dépendance'],'Lohnsteuer':['Income tax','Impôt sur le salaire'],
+'Von der Abrechnung':['From the payslip','De la fiche de paie'],'Geschätzt, auf {0} steuerpflichtig':['Estimated, on {0} taxable','Estimé, sur {0} imposables'],'Feste Abzüge':['Fixed deductions','Retenues fixes'],'Sonstiges netto':['Other net items','Autres éléments nets'],
+'Für {0} sind noch keine Schichten eingetragen, deshalb fehlen die Zuschläge.':['No shifts entered for {0} yet, so the supplements are missing.','Aucun poste saisi pour {0}, les suppléments manquent donc.'],
+'Night Supplement, Stunden':['Night Supplement, hours','Night Supplement, heures'],'Supplement Sunday, Stunden':['Supplement Sunday, hours','Supplement Sunday, heures'],'Holiday suppl, Stunden':['Holiday suppl, hours','Holiday suppl, heures'],'Overtime hours, Stunden':['Overtime hours, hours','Overtime hours, heures'],'Vacation supplement, Stunden':['Vacation supplement, hours','Vacation supplement, heures'],
+'Income taxes. Leer: geschätzt':['Income taxes. Empty: estimated','Income taxes. Vide : estimé'],'Gutschriften, Vormonat, Essensgutscheine. ± wechselt das Vorzeichen':['Credits, previous month, meal vouchers. ± changes the sign','Crédits, mois précédent, chèques-repas. ± change le signe'],'Prämien brutto':['Bonuses, gross','Primes brutes'],'Nur wenn vorhanden':['Only if any','Seulement s’il y en a'],
+'Geschätzt: {0}':['Estimated: {0}','Estimé : {0}'],'Berechnet: {0}':['Calculated: {0}','Calculé : {0}'],'{0} zu wenig':['{0} too little','{0} en moins'],'{0} zu viel':['{0} too much','{0} en trop'],'stimmt genau':['exact match','exact'],
+'Vorzeichen wechseln':['Change sign','Changer le signe'],'Notiz':['Note','Note'],'Jahr {0}':['Year {0}','Année {0}'],
+'Zuschläge, vom Stundensatz':['Supplements, of the hourly rate','Suppléments, du taux horaire'],'Überstunde, Grundstunde':['Overtime, base hour','Heure sup., heure de base'],'Überstunde, Zuschlag':['Overtime, supplement','Heure sup., majoration'],'Kann sich ändern, mit der Abrechnung vergleichen':['Can change, compare with the payslip','Peut changer, à comparer avec la fiche de paie'],'13. Monat, vom Monatslohn':['13th month, of the monthly wage','13e mois, du salaire mensuel'],'13. Monat kommt im Monat':['13th month is paid in month','13e mois versé au mois'],'11 = November':['11 = November','11 = novembre'],
+'Krankenversicherung, Sachleistung':['Health insurance, care','Assurance maladie, soins'],'Krankenversicherung, Krankengeld':['Health insurance, sick pay','Assurance maladie, espèces'],'Auf alles über dem Betrag darunter':['On everything above the amount below','Sur tout ce qui dépasse le montant ci-dessous'],'Lohnsteuer beginnt ab':['Income tax starts at','L’impôt commence à'],'Lohnsteuer 13. Monat':['Income tax, 13th month','Impôt, 13e mois'],'Steuerfreibeträge im Monat':['Tax exemptions per month','Exemptions d’impôt par mois'],'Feste Abzüge im Monat':['Fixed deductions per month','Retenues fixes par mois'],
+'Arbeitszeit':['Working time','Temps de travail'],'Bezahlte Stunden pro Schicht':['Paid hours per shift','Heures payées par poste'],'Bezahlte Stunden Nachtschicht':['Paid hours, night shift','Heures payées, poste de nuit'],'Beginn ab 20:00':['Starting at 20:00 or later','Début à partir de 20:00'],'Nacht beginnt':['Night starts','Début de la nuit'],'Nacht endet':['Night ends','Fin de la nuit'],'Stunden für den Stundensatz':['Hours for the hourly rate','Heures pour le taux horaire'],'Zuschläge kommen später um Monate':['Supplements are paid later by months','Suppléments versés plus tard, en mois'],
+'Gültig ab':['Valid from','Valable dès le'],'Zeile löschen':['Delete row','Supprimer la ligne'],'Zeile hinzufügen':['Add row','Ajouter une ligne'],'Monatslohn brutto':['Gross monthly wage','Salaire mensuel brut'],
+'Bei einer Erhöhung eine neue Zeile mit Datum (der 1. des Monats) und neuem Lohn.':['For a raise, add a row with the date (1st of the month) and the new wage.','En cas d’augmentation, ajoute une ligne avec la date (le 1er du mois) et le nouveau salaire.'],
+'Meine Schichten':['My shifts','Mes postes'],'Name':['Name','Nom'],'Beginn':['Start','Début'],'Ende':['End','Fin'],'Schicht löschen':['Delete shift','Supprimer le poste'],'Schicht hinzufügen':['Add shift','Ajouter un poste'],
+'Pflege-Freibetrag':['Dependency insurance allowance','Abattement dépendance'],'Freibetrag':['Allowance','Abattement'],'Ein Viertel des Mindestlohns. Neue Zeile bei jeder Indextranche.':['A quarter of the minimum wage. Add a row at each index increase.','Un quart du salaire minimum. Nouvelle ligne à chaque tranche indiciaire.'],
+'{0} Stunden':['{0} hours','{0} heures'],'Wähl eine Schicht oder trag die Zeiten ein.':['Pick a shift or enter the times.','Choisis un poste ou saisis les heures.'],
+'Schließen':['Close','Fermer'],'Ende mit Überstd.':['End incl. overtime','Fin, h. sup. incluses'],'Zeitausgleich am Anfang der Schicht (Stunden)':['Time off at the start of the shift (hours)','Récupération en début de poste (heures)'],'Zusatzschicht, alles sind Überstunden':['Extra shift, all hours are overtime','Poste supplémentaire, tout en heures sup.'],
+'Sichern, nächster Tag':['Save, next day','Enregistrer, jour suivant'],'Sichern':['Save','Enregistrer'],'Eintrag löschen':['Delete entry','Supprimer l’entrée'],'Speichern geht gerade nicht.':['Saving is not possible right now.','Enregistrement impossible pour le moment.'],'Eintrag gelöscht':['Entry deleted','Entrée supprimée'],'Beginn und Ende fehlen noch.':['Start and end are still missing.','Il manque le début et la fin.'],'Speichert …':['Saving …','Enregistrement …'],
+'Bitte eine Zahl eintragen.':['Please enter a number.','Saisis un nombre.'],'Dieser Wert geht nicht.':['This value is not valid.','Cette valeur n’est pas valable.'],'Daten sind noch nicht geladen.':['Your data has not loaded yet.','Les données ne sont pas encore chargées.'],'Zeile gelöscht':['Row deleted','Ligne supprimée'],
+'Vorschau: Eingaben werden hier nicht gespeichert.':['Preview: entries are not saved here.','Aperçu : les saisies ne sont pas enregistrées ici.'],'Keine Verbindung zu deinen Daten. Es wird weiter versucht.':['No connection to your data. Still trying.','Pas de connexion à tes données. Nouvel essai en cours.'],'Dieser Browser kann keine Daten speichern.':['This browser cannot store data.','Ce navigateur ne peut pas enregistrer de données.'],'Verbindung zu deinen Daten verloren. Öffne die App neu.':['Connection to your data lost. Reopen the app.','Connexion à tes données perdue. Rouvre l’application.'],
+'Satz von der Abrechnung':['Rate from the payslip','Taux de la fiche de paie'],'Durchschnitt der Zuschläge aus {0}':['Average of supplements from {0}','Moyenne des suppléments de : {0}'],'Vorläufiger Satz. Es fehlen die Zuschläge aus {0}, siehe „Sätze“.':['Provisional rate. Supplements missing for {0}, see “Rates”.','Taux provisoire. Suppléments manquants : {0}, voir « Taux ».'],
+'Urlaub, Satz pro Stunde':['Leave, rate per hour','Congé, taux horaire'],'Vacation supplement, „Hourly rate“. Leer: berechnet':['Vacation supplement, “Hourly rate”. Empty: calculated','Vacation supplement, « Hourly rate ». Vide : calculé'],'Urlaub, Ersatzwert':['Leave, fallback','Congé, valeur de repli'],'Gilt nur, wenn Zuschläge der 3 Monate davor fehlen':['Only used when supplements for the 3 months before are missing','Seulement s’il manque les suppléments des 3 mois précédents'],
+'Zuschläge früherer Monate':['Supplements of earlier months','Suppléments des mois passés'],'Zuschläge':['Supplements','Suppléments'],'Für den Urlaubszuschlag. Datum: der Monat, in dem du gearbeitet hast. Betrag: Nacht, Sonntag, Feiertag und Überstunden zusammen. Monate mit eingetragenen Schichten rechnet die App selbst.':['For the leave supplement. Date: the month you worked in. Amount: night, Sunday, holiday and overtime together. The app calculates months with entered shifts itself.','Pour le supplément de congé. Date : le mois travaillé. Montant : nuit, dimanche, férié et heures sup. ensemble. L’application calcule elle-même les mois dont les postes sont saisis.'],
+'Sprache':['Language','Langue'],
+'Neujahr':['New Year’s Day','Nouvel An'],'Ostermontag':['Easter Monday','Lundi de Pâques'],'Tag der Arbeit':['Labour Day','Fête du Travail'],'Europatag':['Europe Day','Journée de l’Europe'],'Christi Himmelfahrt':['Ascension Day','Ascension'],'Pfingstmontag':['Whit Monday','Lundi de Pentecôte'],'Nationalfeiertag':['National Day','Fête nationale'],'Mariä Himmelfahrt':['Assumption Day','Assomption'],'Allerheiligen':['All Saints’ Day','Toussaint'],'1. Weihnachtstag':['Christmas Day','Noël'],'2. Weihnachtstag':['St Stephen’s Day','Saint-Étienne']};
+let lang='de';try{lang=localStorage.lang||'de'}catch{}
+const _=(k,...a)=>(lang=='de'?k.replace(/^_/,''):TR[k]?.[lang=='en'?0:1]??k).replace(/\{(\d)\}/g,(m,i)=>a[i]),LC=()=>({de:'de-DE',en:'en-GB',fr:'fr-FR'}[lang]),cap=s=>s[0].toUpperCase()+s.slice(1);
+const tn=t=>String(t||'').replace(/^(Früh|Tag|Spät|Nacht|Neu)(?= \d|$)/,m=>_(m));
+const F=(x,n=2)=>x.toLocaleString(LC(),{minimumFractionDigits:n,maximumFractionDigits:n}),eur=x=>F(x)+' €';
+const num=(s,p)=>{s=String(s).replace(/[\s€%]/g,'').replace('−','-');if(s==='')return null;const c=s.lastIndexOf(','),d=s.lastIndexOf('.'),k=c>d?',':'.',o=k==','?'.':',';s=s.split(o).join('');const n=s.split(k).length-1,th=lang=='de'?'.':lang=='en'?',':'';if(n>1||(n&&!p&&k==th&&/\d[.,]\d{3}$/.test(s)&&(c<0||d<0)))s=s.split(k).join('');s=s.replace(',','.');return/^[+-]?(\d+\.?\d*|\.\d+)$/.test(s)?+s:null};
+const mn=m=>day(m+'-01').toLocaleDateString(LC(),{month:'long'}),ml=m=>mn(m)+' '+m.slice(0,4);
+const K={A:'Arbeit',Z:'Zusatzschicht',U:'Urlaub',S:'Sonderurlaub',K:'Krank',C:'Ausgleich',H:'Feiertag frei',F:'Frei'},KS={U:'Urlaub',S:'Sonder',K:'_Krank',C:'Ausgl.',H:'Feiert.',F:'Frei'};
+const now=()=>iso(new Date()),TABS=[['h','Schichten','M4 6h16v14H4zM4 10h16M8 3v4M16 3v4'],['l','Lohn','M4 7h16v11H4zM12 15a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5'],['v','Vergleich','M5 4h14v16H5zM8 13l3 3 5-7'],['k','Konten','M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 7v5l3 2'],['s','Sätze','M5 7h9M18 7h1M5 17h1M10 17h9M16 5v4M8 15v4']];
+let tab='h',mh=now().slice(0,7),mp=mh,draft=null,D={},DD={},DM={},L={},A={},SV=null,db=null,uid=null,ok=false,stale=false,got={};
+const TX=['de','en','fr'];if(!TX.includes(lang))lang='de';const S=()=>({...DEF,...SV}),C=p=>calc(p,D,S(),L[p],L);
+let mk='Daten werden geladen …';const say=t=>{mk=t;$('msg').textContent=t&&_(t)};
+let tt;function toast(t,un){$('toast').innerHTML='<span></span>'+(un?`<button>${_('Rückgängig')}</button>`:'');$('toast').firstChild.textContent=_(t);$('toast').hidden=false;if(un)$('toast').lastChild.onclick=()=>{$('toast').hidden=true;un()};clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,un?7000:3500)}
+const base=()=>'data/users/'+uid,ref={d:s=>db.doc(base()+'/lists/days/'+s),l:s=>db.doc(base()+'/lists/slips/'+s),a:s=>db.doc(base()+'/lists/acc/'+s),s:()=>db.doc(base()+'/settings')};
+const q={};
+function put(key,r,data){ // ein Schreibvorgang pro Dokument, der letzte Stand gewinnt
+ if(!ok)return Promise.reject();
+ const e=q[key]||(q[key]={});e.data=data;e.r=r;
+ return e.run||(e.run=(async()=>{try{while('data'in e){const x=e.data;delete e.data;let t;try{await Promise.race([x===null?r.delete():r.set(x),new Promise((_,n)=>t=setTimeout(()=>n(Error('timeout')),10000))])}finally{clearTimeout(t)}}}finally{e.run=null}})())}
+const fail=e=>{toast(e?.name=='QuotaExceededError'?'Der Speicher ist voll.':'Nicht gespeichert. Prüf die Verbindung und versuch es noch einmal.')};
+function status(p){const s=L[p]||{},c=C(p),S0=[['gross',c.gross,1],['base',S().pay=='h'?c.t.base:s.base,.05],['ot',c.t.ot,.05],['os',c.t.os,.05],['n',c.t.n,.05],['su',c.t.su,.05],['ho',c.t.ho,.05],['vac',c.t.vac,.05],['sick',c.t.sick,.05],['net',c.net,s.tax==null?25:1]].filter(x=>s[x[0]]!=null);return!S0.length?'':S0.some(x=>Math.abs(r2(s[x[0]]-x[1]))>(x[2]==.05?.12:x[2]))?'Prüfen':'Stimmt'}
+const AF=[['uo','Urlaub abgezogen','Urlaubstage × Stunden, Kürzel VAC'],['ur','Urlaub, Reststand','Nur wenn er auf dem Zettel steht'],['hc','Feiertag gutgeschrieben','Als Freizeit gutgeschrieben, nicht ausbezahlt'],['oc','Überstunden gutgeschrieben','Als Freizeit gutgeschrieben: Stunden + Zuschlag'],['cd','Zeitausgleich abgezogen','Ganze Tage (CMP) und einzelne Stunden (OTC)'],['zr','Zeitkonto, Reststand','Nur wenn er auf dem Zettel steht']],PF=[['vac','Urlaub'],['sick','Krank'],['ot','Überstunden'],['os','Überstunden, Zuschlag'],['ho','Feiertag']];
+const Kt=m=>konto(m,D,S()),offK=(d)=>Math.abs(d)>.12;
+function stK(m){const a=A[m]||{},k=Kt(m),l=L[addM(m,S().off)]||{},t=sums(m,D,S()),x=[...AF.filter(([f])=>a[f]!=null&&k[f]!=null).map(([f])=>a[f]-k[f]),...PF.filter(([f])=>l[f]!=null).map(([f])=>l[f]-t[f])];return!x.length?'':x.some(d=>offK(r2(d)))?'Prüfen':'Stimmt'}
+function head(){const m='hk'.includes(tab)?mh:mp;$('title').textContent=tab=='s'?_('Sätze und Lohn'):cap(ml(m));$('prev').style.visibility=$('next').style.visibility=tab=='s'?'hidden':'';const c='hk'.includes(tab)?null:C(mp);
+ $('sub').textContent=tab=='k'?_('Urlaub und Zeitausgleich prüfen'):tab=='h'?_('Zählt für die Abrechnung {0}',ml(addM(mh,S().off))):tab=='s'?_('Änderungen gelten sofort überall'):_('Zuschläge aus {0}',ml(c.m));
+ if(tab=='h'){const t=sums(mh,D,S());$('hero').innerHTML='<div class="figs">'+[['Nacht',t.n],['Sonntag',t.su],['Feiertag',t.ho],['Überstd.',t.ot]].map(x=>`<div><b class="num">${F(x[1])}</b>${_(x[0])}</div>`).join('')+'</div>'}
+ else if(tab=='k'){const k=Kt(mh),v=stK(mh),b=(x,n)=>`<div><b class="num">${x==null?'–':F(x)}</b>${_(n)}${x==null?'':'<br>'+_('{0} Tage',F(x/S().shift,1))}</div>`;$('hero').innerHTML=`<div class="figs f2">${b(k.ur,'Urlaub übrig, Std.')}${b(k.zr,'Zeitkonto, Std.')}</div>`+(v?`<p style="font-weight:600;color:#fff">${_('Kontrolle: {0}',_(v))}</p>`:'')}
+ else if(tab=='l')$('hero').innerHTML=c.gross?`<div class="big num">${eur(c.net)}</div><p>${_('netto von {0} brutto',eur(c.gross))}</p><div class="bar" aria-hidden="true"><i style="flex:1;background:var(--lime)"></i><i style="width:${c.tax/c.gross*100}%;background:#ff6f59"></i><i style="width:${(c.soc+S().fix)/c.gross*100}%;background:#7cc4b0"></i></div><div class="key"><span>${_('Netto')} ${F(c.net/c.gross*100,0)} %</span><span>${_('Steuer')} ${F(c.tax/c.gross*100,0)} %</span><span>${_('Abgaben')} ${F((c.soc+S().fix)/c.gross*100,0)} %</span></div>`:`<p>${_('Trag unter „Sätze“ zuerst deinen Lohn ein. Bei Stundenlohn braucht die App auch Schichten.')}</p>`;
+ else if(tab=='v'){const s=status(mp);$('hero').innerHTML=`<div class="big">${_(s||'Noch offen')}</div><p>${_(s=='Stimmt'?'Die Abrechnung passt zu deinen Schichten.':s?'Mindestens ein Wert weicht ab, siehe unten.':'Tipp die Werte von deiner Abrechnung ab.')}</p>`}
+ else $('hero').innerHTML=''}
+function vH(){const f=day(mh+'-01'),o=(f.getDay()+6)%7,n=new Date(f.getFullYear(),f.getMonth()+1,0).getDate();let h='<div class="cal">'+[1,2,3,4,5,6,7].map(x=>`<span>${day('2024-01-0'+x).toLocaleDateString(LC(),{weekday:'short'}).slice(0,lang=='de'?2:3)}</span>`).join('')+'<i></i>'.repeat(o);
+ for(let i=1;i<=n;i++){const s=mh+'-'+pad(i),e=D[s],w=e&&'AZ'.includes(e.k)&&e.a,H=holiday(s),a=w?min(e.a):0,cl=w?(a>=1200?'n':a>=720?'l':'e'):e&&e.k!='F'?'o':'',tx=w?esc(e.a)+'<br>'+esc(e.b):e?esc(_(KS[e.k]||'')):'';
+  h+=`<button data-day="${s}" class="${cl}${s==now()?' today':''}${H?' hol':''}" aria-label="${i} ${mn(mh)}${H?', '+_(H):''}, ${w?_('{0} bis {1}',esc(e.a),esc(e.b)):e?esc(_(K[e.k]||'')):_('leer')}"><b>${i}</b><small>${tx}</small></button>`}
+ const t=sums(mh,D,S());return h+`</div><p class="note">${t.c?_('{0} Stunden gearbeitet',F(t.h))+(t.vac?', '+_('{0} Stunden Urlaub',F(t.vac)):'')+'. ':''}${_('Tipp auf einen Tag, um die Schicht einzutragen.')}</p>`}
+const row=(a,v,s='',c='')=>`<div class="row ${c}"><span>${_(a)}</span><span class="num">${eur(v)}</span>${s?`<small>${s}</small>`:''}</div>`;
+const vt=V=>V.src=='slip'?_('Satz von der Abrechnung'):V.src=='last'?_('Letzter bekannter Satz, Abrechnung {0}',ml(V.from)):_('Satz aus „Sätze“');
+const hr=x=>(x>0?'+':'')+F(x)+' '+_('Std.'),MT={u:'Urlaub',us:'Sonderurlaub, nicht abgezogen',uv:'Urlaub, stundenweise',uh:'Feiertag im Urlaub, nicht abgezogen',h:'Feiertag, Gutschrift',c:'Zeitausgleich, ganzer Tag',l:'Zeitausgleich, stundenweise',o:'Überstunden, Gutschrift',ou:'Überstunden aufs Urlaubskonto','?':'Feiertag ohne Eintrag'};
+const cmp=(is,c)=>{if(c==null)return _('Trag unten den Startstand ein, dann rechnet die App mit.');if(is==null)return _('Berechnet: {0}',F(c)+' '+_('Std.'));const d=r2(is-c),u=F(Math.abs(d))+' '+_('Std.');return _('Berechnet: {0}',F(c)+' '+_('Std.'))+` · <span class="${offK(d)?'bad':''}">${d?_(d<0?'{0} zu wenig':'{0} zu viel',u):_('stimmt genau')}</span>`};
+function vK(){const k=Kt(mh),a=A[mh]||{},s=S(),p=addM(mh,s.off),l=L[p]||{},t=sums(mh,D,s),ac=s.acc||{},ln=(n,v,c='')=>v==null?'':`<div class="row ${c}"><span>${_(n)}</span><span class="num">${c?F(v)+' '+_('Std.'):hr(v)}</span></div>`;
+ return`<h2>${_('Laut Stundenzettel')}</h2><p class="note">${_('Tipp die Stunden vom monatlichen Stundenzettel ab. Abzüge ohne Minus.')}</p>`+AF.map(([f,n,b])=>`<div class="f"><label for="k-${f}">${_(n)}<small>${_(b)}</small></label><input id="k-${f}" data-acc="${f}" class="num" inputmode="decimal" autocomplete="off" value="${a[f]==null?'':F(a[f])}"><div class="d" id="kd-${f}">${cmp(a[f],k[f])}</div></div>`).join('')
+ +`<h2>${_('Laut Abrechnung {0}',ml(p))}</h2>`+PF.map(([f,n])=>`<div class="row"><span>${_(n)}</span><span class="num">${l[f]==null?'–':F(l[f])+' '+_('Std.')}</span><small>${l[f]==null?_('Noch nicht unter „Vergleich“ eingetragen. Berechnet: {0}',F(t[f])+' '+_('Std.')):cmp(l[f],t[f])}</small></div>`).join('')
+ +`<h2>${_('Bewegungen')}</h2>`+(k.M.length?k.M.map(x=>`<div class="row"><span>${cap(day(x.s).toLocaleDateString(LC(),{weekday:'short',day:'numeric',month:'short'}))}</span><span class="num ${x.t=='?'?'bad':''}">${x.t=='?'?'?':hr(x.h)}</span><small>${_(MT[x.t])}${holiday(x.s)?' · '+_(holiday(x.s)):''}</small></div>`).join(''):`<p class="note">${_('In diesem Monat gibt es keine Bewegungen.')}</p>`)
+ +(k.u0!=null?`<h2>${_('Urlaubskonto')}</h2>${ln('Stand am 1.',k.u0,' ')}${k.g?ln('Neuer Urlaub',k.g):''}${k.ou?ln('Überstunden',k.ou):''}${ln('Genommen',-k.uo)}${ln('Stand am Monatsende',k.ur,'sum')}`:'')
+ +(k.z0!=null?`<h2>${_('Zeitkonto')}</h2>${ln('Stand am 1.',k.z0,' ')}${ln('Feiertage',k.hc)}${ln('Überstunden',k.oz)}${ln('Zeitausgleich',-k.cd)}${ln('Stand am Monatsende',k.zr,'sum')}`:'')
+ +`<h2>${_('Startstand')}</h2><p class="note">${_('Stand am 1. des gewählten Monats, bevor etwas abgezogen wurde. Ab dann rechnet die App weiter.')}</p>
+ <div class="f"><label for="ac-d">${_('Ab Monat')}</label><input type="date" id="ac-d" data-st="d" value="${esc(ac.d)}"></div>
+ <div class="f"><label for="ac-u">${_('Urlaub in Stunden')}</label><input id="ac-u" data-st="u" class="num" inputmode="decimal" value="${ac.u==null?'':F(ac.u)}"></div>
+ <div class="f"><label for="ac-z">${_('Zeitkonto in Stunden')}</label><input id="ac-z" data-st="z" class="num" inputmode="decimal" value="${ac.z==null?'':F(ac.z)}"></div>
+ <h2>${_('Neuer Urlaub')}</h2><p class="note">${_('Zum Beispiel dein Jahresurlaub am 1. Januar, in Stunden: Tage × {0}.',F(s.shift))}</p>${lst('vg','Stunden')}`}
+function vL(){const c=C(mp),s=S(),x=(a,r)=>r.h?row(a,r.v,`${F(r.h)} ${_('Std.')} × ${F(r.r,4)} €`):'';
+ return`<h2>${_('Brutto')}</h2>${c.std?row('Stundenlohn',c.wage,`${F(c.t.base)} ${_('Std.')} × ${F(c.hw,4)} €`):row('Monatslohn',c.wage)}${x('Nacht',c.R.n)}${x('Sonntag',c.R.su)}${x('Feiertag',c.R.ho)}${x('Überstunden',c.R.ot)}${c.R.ots1.h?row(_('Überstunden, Zuschlag Stufe 1'),c.R.ots1.v,`${F(c.R.ots1.h)} ${_('Std.')} × ${F(c.R.ots1.r,4)} €`):''}${x(s.tier?'Überstunden, Zuschlag Stufe 2':'Überstunden, Zuschlag',c.R.ots)}${c.R.vac.h?row('Urlaubszuschlag',c.R.vac.v,`${F(c.R.vac.h)} ${_('Std.')} × ${F(c.R.vac.r,4)} €<br>${vt(c.V)}`):''}${c.R.sick.h?row('Krankheitszuschlag',c.R.sick.v,`${F(c.R.sick.h)} ${_('Std.')} × ${F(c.R.sick.r,4)} €<br>${vt(c.VS)}`):''}${c.x13?row('13. Monat',c.x13):''}${c.xva?row('Urlaubsgeld',c.xva):''}${c.bonus?row('Einmalprämien',c.bonus):''}${c.reg?row('Weitere Zuschläge',c.reg):''}${row('Brutto',c.gross,'','sum')}
+ <h2>${_('Abzüge')}</h2>${row('Krankenversicherung',-r2(c.hc+c.cash),_('Sachleistungen und Krankengeld'))}${row('Rente',-c.pen,_('Gesetzliche Rente'))}${row('Pflegeversicherung',-c.dep,_('Gesetzliche Pflegeversicherung'))}${row('Lohnsteuer',-c.tax,L[mp]?.tax!=null?_('Von der Abrechnung'):_('Geschätzt, auf {0} steuerpflichtig',eur(c.taxable)))}${s.fix?row('Feste Abzüge',-s.fix,_('Zum Beispiel Zusatzversicherung')):''}${c.other?row('Sonstiges netto',c.other):''}${row('Netto',c.net,'','sum')}${c.t.c?'':`<p class="note">${_('Für {0} sind noch keine Schichten eingetragen, deshalb fehlen die Zuschläge.',ml(c.m))}</p>`}`}
+const SF=[['gross','Brutto','Gesamter Bruttolohn',1],['net','Netto','Auszahlung nach allen Abzügen',1],['n','Nacht','Nachtzuschlag, Stunden'],['su','Sonntag','Sonntagszuschlag, Stunden'],['ho','Feiertag','Feiertagszuschlag, Stunden'],['base','Normale Stunden','Bezahlte Stunden ohne Überstunden'],['ot','Überstunden','Ausbezahlte Überstunden, Stunden'],['os','Überstunden, Zuschlag','Stunden mit Überstundenzuschlag'],['vac','Urlaub','Urlaubszuschlag, Stunden'],['vacr','Urlaub, Satz pro Stunde','Stundensatz vom Urlaubszuschlag. Leer: berechnet',4],['sick','Krank','Krankheitszuschlag, Stunden'],['sickr','Krank, Satz pro Stunde','Stundensatz vom Krankheitszuschlag. Leer: berechnet',4],['tax','Lohnsteuer','Einmalzahlungen mitrechnen. Leer: geschätzt',2],['other','Sonstiges netto','Gutschriften, Vormonat, Essensgutscheine. ± wechselt das Vorzeichen',3],['reg','Weitere Zuschläge','Zum Beispiel Schmutzzulage',2],['bonus','Einmalprämien brutto','Zum Beispiel Gewinnbeteiligung',2]];
+function diff(k){const s=L[mp]||{},c=C(mp),v={gross:c.gross,net:c.net,base:c.t.base,n:c.t.n,su:c.t.su,ho:c.t.ho,ot:c.t.ot,os:c.t.os,vac:c.t.vac,sick:c.t.sick}[k];if(v===undefined)return k=='vacr'||k=='sickr'?_('Berechnet: {0}',F((k=='vacr'?c.V:c.VS).calc,4)+' €'):k=='tax'?_('Geschätzt: {0}',eur(c.est)):'';const e=k=='gross'||k=='net',u=x=>e?eur(x):F(x)+' '+_('Std.');if(s[k]==null)return _('Berechnet: {0}',u(v));const d=r2(s[k]-v),T=k=='gross'?1:k=='net'?(s.tax==null?25:1):.12;return`${_('Berechnet: {0}',u(v))} · <span class="${Math.abs(d)>T?'bad':''}">${d?_(d<0?'{0} zu wenig':'{0} zu viel',u(Math.abs(d))):_('stimmt genau')}</span>`}
+function vV(){const s=L[mp]||{},y=mp.slice(0,4);return`<h2>${_('Von der Abrechnung')}</h2>`+SF.filter(x=>x[0]!='base'||S().pay=='h').map(([k,a,b,z])=>{const i=`<input id="v-${k}" data-slip="${k}" class="num" inputmode="decimal" autocomplete="off" value="${s[k]==null?'':F(s[k],z==4?4:2)}">`;return`<div class="f"><label for="v-${k}">${_(a)}<small>${_(b)}</small></label>${k=='other'?`<div class="pm"><button data-neg aria-label="${_('Vorzeichen wechseln')}">±</button>${i}</div>`:i}<div class="d" id="d-${k}">${diff(k)}</div></div>`}).join('')+`<div style="padding:12px 0"><label for="v-note">${_('Notiz')}</label><input id="v-note" data-slip="note" value="${esc(s.note)}"></div><h2>${_('Jahr {0}',y)}</h2><div id="year">${year()}</div>`}
+function year(){const y=mp.slice(0,4);return Array.from({length:12},(n,i)=>{const p=y+'-'+pad(i+1),s=status(p);return`<button class="row" data-p="${p}" style="width:100%;text-align:left"><span>${cap(mn(p))}</span><span class="${s=='Prüfen'?'bad':''}">${_(s||'offen')}</span></button>`}).join('')}
+const G=[['Zuschläge, vom Stundensatz',[['n','Nacht',1],['su','Sonntag',1],['ho','Feiertag',1],['ot','Überstunde, Grundstunde',1],['ots1','Zuschlag für die ersten Stunden',1],['oth','Gilt für die ersten … Stunden pro Tag',2],['ots','Überstunde, Zuschlag',1],['vac','Urlaub',1,'Gilt nur, solange noch kein Satz von einer Abrechnung da ist'],['sick','Krank',1,'Gilt nur, solange noch kein Satz von einer Abrechnung da ist'],['p13','13. Monat, vom Monatslohn',1],['m13','13. Monat kommt im Monat',0,'11 = November'],['va','Urlaubsgeld',2,'Einmal im Jahr'],['mva','Urlaubsgeld kommt im Monat',0,'6 = Juni']]],['Abzüge',[['hc','Krankenversicherung, Sachleistung',1,'Arzt, Medikamente, Krankenhaus'],['cash','Krankenversicherung, Krankengeld',1,'Lohnersatz bei Krankheit'],['pen','Rente',1],['dep','Pflegeversicherung',1],['tax','Lohnsteuer',1,'Auf alles über dem Betrag darunter'],['tfrom','Lohnsteuer beginnt ab',2],['t13','Lohnsteuer 13. Monat',1],['exm','Steuerfreibeträge im Monat',2],['fix','Feste Abzüge im Monat',2,'Zum Beispiel Zusatzversicherung']]],['Arbeitszeit',[['shift','Bezahlte Stunden pro Schicht',2],['hfree','Gutschrift, wenn der Feiertag frei ist',2,'Stunden. Gearbeitet: eine ganze Schicht'],['brk','Unbezahlte Pause pro Schicht (Minuten)',0,'0, wenn die Pause bezahlt ist'],['ns','Nacht beginnt',3],['ne','Nacht endet',3],['hrs','Stunden für den Stundensatz',2],['off','Zuschläge kommen später um Monate',0]]]];
+const sv=(k,t)=>{const v=S()[k];return t==1?F(v*100,3).replace(/0$/,''):t==2?F(v):v};
+const lst=(k,a)=>S()[k].map((x,i)=>`<div class="li"><input type="date" id="${k}-d${i}" data-l="${k}" data-i="${i}" data-k="d" aria-label="${_('Gültig ab')}" value="${esc(x.d)}"><input class="num" inputmode="decimal" id="${k}-v${i}" data-l="${k}" data-i="${i}" data-k="v" aria-label="${_(a)}" value="${x.v==null?'':F(+x.v)}"><button class="x" data-del="${k}" data-i="${i}" aria-label="${_('Zeile löschen')}">×</button></div>`).join('')+`<button class="btn2" data-add="${k}">${_('Zeile hinzufügen')}</button>`;
+function vS(){return`<h2>${_('Sprache')}</h2><div class="seg">${[['de','Deutsch'],['en','English'],['fr','Français']].map(([k,a])=>`<button data-lang="${k}" lang="${k}" aria-pressed="${k==lang}">${a}</button>`).join('')}</div><h2>${_('Lohnart')}</h2><div class="seg" style="grid-template-columns:1fr 1fr">${[['m','Monatslohn'],['h','Stundenlohn']].map(([k,a])=>`<button data-pay="${k}" aria-pressed="${k==S().pay}">${_(a)}</button>`).join('')}</div><h2>${_(S().pay=='h'?'Stundenlohn brutto':'Monatslohn brutto')}</h2><p class="note">${_('Bei einer Erhöhung eine neue Zeile mit Datum (der 1. des Monats) und neuem Lohn.')}</p>${lst('wages',S().pay=='h'?'Stundenlohn':'Monatslohn')}<h2>${_('Meine Schichten')}</h2>${S().shifts.map((x,i)=>`<div class="li s"><input id="sh-t${i}" data-l="shifts" data-i="${i}" data-k="t" aria-label="${_('Name')}" maxlength="14" value="${esc(tn(x.t))}"><input type="time" id="sh-a${i}" data-l="shifts" data-i="${i}" data-k="a" aria-label="${_('Beginn')}" value="${esc(x.a)}"><input type="time" id="sh-b${i}" data-l="shifts" data-i="${i}" data-k="b" aria-label="${_('Ende')}" value="${esc(x.b)}"><button class="x" data-del="shifts" data-i="${i}" aria-label="${_('Schicht löschen')}">×</button></div>`).join('')}<button class="btn2" data-add="shifts">${_('Schicht hinzufügen')}</button>`+G.map(([h,f],gi)=>`<h2>${_(h)}</h2>`+(gi?'':`<p class="note">${_('Überstundenzuschlag')}</p><div class="seg" style="grid-template-columns:1fr 1fr;margin-bottom:8px">${[[0,'Ein Satz'],[1,'Zwei Stufen pro Tag']].map(([k,a])=>`<button data-tier="${k}" aria-pressed="${k==(S().tier||0)}">${_(a)}</button>`).join('')}</div>`)+f.filter(([k])=>S().tier||!['ots1','oth'].includes(k)).map(([k,a,t,b])=>`<div class="f"><label for="s-${k}">${_(k=='ots'&&S().tier?'Zuschlag danach':a)}${t==1?' (%)':''}${b?`<small>${_(b)}</small>`:''}</label><input id="s-${k}" data-set="${k}" data-t="${t}" ${t==3?'type="time"':'inputmode="decimal" class="num"'} value="${esc(sv(k,t))}"></div>`).join('')).join('')+`<h2>${_('Pflege-Freibetrag')}</h2><p class="note">${_('Ein Viertel des Mindestlohns. Neue Zeile bei jeder Indextranche.')}</p>${lst('abat','Freibetrag')}${vB()}`}
+const vB=()=>{const n=store.lastBackup();return`<h2>${_('Deine Daten')}</h2><p class="note">${_('Alles liegt nur auf diesem Gerät. Sichere regelmäßig eine Datei, zum Beispiel in iCloud Drive.')} ${n?_('Letzte Sicherung: {0}.',new Date(n).toLocaleDateString(LC())):_('Noch keine Sicherung.')}</p><div style="display:grid;gap:8px"><button class="btn" data-bk="out">${_('Daten sichern')}</button><button class="btn2" data-bk="in">${_('Sicherung einlesen')}</button><button class="bad" data-bk="rm">${_('Alle Daten löschen')}</button></div><input type="file" id="bk-file" accept=".json,application/json,text/plain" hidden><p class="note">${_('Alle Beträge sind Schätzungen ohne Gewähr.')}</p>`};
+async function backup(k){
+ if(k=='out'){const n='paycheck-sicherung-'+now()+'.json',f=new File([store.export()],n,{type:'application/json'});
+  try{if(navigator.canShare?.({files:[f]})&&/iPhone|iPad|Android/.test(navigator.userAgent))await navigator.share({files:[f]});else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000)}store.markBackup();render();toast('Sicherung erstellt')}catch(e){if(e.name!='AbortError')toast('Sichern hat nicht geklappt.')}}
+ if(k=='in')$('bk-file').click();
+ if(k=='rm'&&confirm(_('Wirklich alle Schichten, Abrechnungen und Einstellungen auf diesem Gerät löschen?'))){store.clear();render();toast('Alles gelöscht',()=>store.undo())}}
+function render(){stale=false;document.documentElement.lang=lang;for(const[i,k]of[['prev','Voriger Monat'],['next','Nächster Monat'],['dlg','Tag bearbeiten']])$(i).setAttribute('aria-label',_(k));say(mk);head();$('main').innerHTML={h:vH,l:vL,v:vV,k:vK,s:vS}[tab]();$('nav').innerHTML=TABS.map(([k,a,d])=>`<button data-tab="${k}" ${k==tab?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>${_(a)}</button>`).join('')}
+const typing=()=>$('main').contains(document.activeElement)&&document.activeElement.tagName=='INPUT';
+const unpack=(m,t)=>{const o={};for(const x of String(t||'').split(';')){const r=x.match(/^(\d+)([AZUSKCHF])(?:(\d\d)(\d\d)-(\d\d)(\d\d))?((?:[leuo][\d.]+)*)$/);if(!r)continue;const e={k:r[2]};if(r[3]){e.a=r[3]+':'+r[4];e.b=r[5]+':'+r[6]}for(const[,c,v]of r[7].matchAll(/([leuo])([\d.]+)/g))e[{l:'late',e:'early',u:'uv',o:'oc'}[c]]=+v;o[m+'-'+pad(r[1])]=e}return o};
+const mix=()=>{D={...DM,...DD};for(const s in D)if(!D[s].k)delete D[s]};
+const refresh=()=>{typing()?(stale=true,head()):render()};
+$('main').addEventListener('focusout',()=>setTimeout(()=>{if(stale&&!typing())render()},50));
+// Tag bearbeiten
+function open(s){const e=D[s]||{k:'A',a:'',b:''};draft={s,k:e.k,a:e.a||'',b:e.b||'',late:e.late||0,early:e.early||0,uv:e.uv||0,note:e.note||'',oc:e.oc||0,was:!!D[s]};sheet();if(!$('dlg').open)$('dlg').showModal()}
+function info(){const e=draft,z=calcDay(e.s,e,S());return z.h?[_('{0} Stunden',F(z.h)),...[[z.ot,'Überstd.'],[z.oc,'Überstd. aufs Zeitkonto'],[z.ou,'Überstd. aufs Urlaubskonto'],[z.n,'Nacht'],[z.su,'Sonntag'],[z.ho,'Feiertag']].map(x=>x[0]&&F(x[0])+' '+_(x[1]))].filter(Boolean).join(' · '):'AZ'.includes(e.k)?_('Wähl eine Schicht oder trag die Zeiten ein.'):_(K[e.k]||'')}
+function sheet(){const e=draft,d=day(e.s),w='AZ'.includes(e.k),H=holiday(e.s);
+ $('sheet').innerHTML=`<div class="top"><h2>${cap(d.toLocaleDateString(LC(),{weekday:'long',day:'numeric',month:'long'}))}${H?`<br><small style="font-size:15px" class="bad">${_(H)}</small>`:''}</h2><button class="x" data-c aria-label="${_('Schließen')}" style="width:44px">×</button></div>
+ <div class="chips">${S().shifts.map((x,i)=>`<button data-q="${i}" aria-pressed="${w&&x.a==e.a&&x.b==e.b}">${esc(tn(x.t))}<small>${esc(x.a)}–${esc(x.b)}</small></button>`).join('')}</div>
+ <div class="chips">${['U','S','K','C','H','F'].map(k=>`<button data-k="${k}" aria-pressed="${e.k==k}">${_(K[k])}</button>`).join('')}</div>
+ ${w?`<div class="two"><label class="t">${_('Beginn')}<input type="time" id="e-a" value="${esc(e.a)}"></label><label class="t">${_('Ende mit Überstd.')}<input type="time" id="e-b" value="${esc(e.b)}"></label></div><details ${e.late||e.early||e.uv?'open':''}><summary style="min-height:36px;font-weight:600">${_('Stundenweise frei')}</summary><div style="display:grid;gap:10px">${[['late','Zeitausgleich am Anfang (Std.)'],['early','Zeitausgleich am Ende (Std.)'],['uv','Urlaub am Ende (Std.)']].map(([k,a])=>`<label class="t">${_(a)}<input id="e-${k}" class="num" inputmode="decimal" value="${e[k]?F(e[k]):''}"></label>`).join('')}</div></details><label class="ck"><input type="checkbox" id="e-z" ${e.k=='Z'?'checked':''}>${_('Zusatzschicht, alles sind Überstunden')}</label><div><div style="font-size:14px;color:var(--mut);margin-bottom:4px">${_('Überstunden')}</div><div class="chips">${[['Auszahlen','Stunde + Zuschlag'],['Zeitkonto','Stunde × 1,5'],['Urlaubskonto','Zuschlag bezahlt']].map(([a,b],i)=>`<button data-oc="${i}" aria-pressed="${e.oc==i}">${_(a)}<small>${_(b)}</small></button>`).join('')}</div></div>`:''}
+ <label class="t">${_('Notiz')}<input id="e-note" value="${esc(e.note)}"></label><div id="info" style="font-weight:600">${info()}</div>
+ <div class="two sv"><button class="btn2" data-save="n">${_('Sichern, nächster Tag')}</button><button class="btn" data-save="c">${_('Sichern')}</button></div>${e.was?`<button class="bad" data-rm>${_('Eintrag löschen')}</button>`:''}`}
+$('sheet').addEventListener('input',ev=>{const i=ev.target.id,v=ev.target.value;if(i=='e-a')draft.a=v;if(i=='e-b')draft.b=v;if(['e-late','e-early','e-uv'].includes(i))draft[i.slice(2)]=Math.abs(num(v)||0);if(i=='e-note')draft.note=v;if(i=='e-z')draft.k=ev.target.checked?'Z':'A';$('info').textContent=info()});
+async function saveDay(s,e){const old=D[s];if(!ok){toast('Speichern geht gerade nicht.');return false}try{const w=e||(DM[s]?{k:''}:null);await put('d'+s,ref.d(s),w);if(w)DD[s]=w;else delete DD[s];mix();refresh();if(!e&&old)toast('Eintrag gelöscht',()=>saveDay(s,old));return true}catch(x){fail(x);return false}}
+$('sheet').addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;const e=draft;
+ if('c'in b.dataset)$('dlg').close();
+ else if(b.dataset.q){const x=S().shifts[b.dataset.q];e.k=e.k=='Z'?'Z':'A';e.a=x.a;e.b=x.b;sheet()}
+ else if(b.dataset.oc){e.oc=+b.dataset.oc;for(const x of $('sheet').querySelectorAll('[data-oc]'))x.setAttribute('aria-pressed',x==b);$('info').textContent=info()}
+ else if(b.dataset.k){e.k=e.k==b.dataset.k?'A':b.dataset.k;sheet()}
+ else if('rm'in b.dataset){if(await saveDay(e.s,null))$('dlg').close()}
+ else if(b.dataset.save){const w='AZ'.includes(e.k);if(w&&(!e.a||!e.b)){$('info').textContent=_('Beginn und Ende fehlen noch.');return}
+  const o={k:e.k};if(w){o.a=e.a;o.b=e.b;for(const k of['late','early','uv'])if(e[k])o[k]=e[k];if(e.oc)o.oc=e.oc}if(e.note)o.note=e.note;b.disabled=true;const t=b.textContent;b.textContent=_('Speichert …');const r=await saveDay(e.s,o);
+  if(!r){b.disabled=false;b.textContent=t}else if(b.dataset.save=='n'){const n=addD(e.s,1);if(n.slice(0,7)!=mh){mh=n.slice(0,7);render()}open(n)}else $('dlg').close()}});
+$('dlg').addEventListener('close',()=>draft=null);$('dlg').addEventListener('click',e=>{if(e.target==$('dlg'))$('dlg').close()});
+// Bedienung
+const go=k=>{if('hk'.includes(tab))mh=addM(mh,k);else mp=addM(mp,k);render()};$('prev').onclick=()=>go(-1);$('next').onclick=()=>go(1);
+$('nav').onclick=e=>{const b=e.target.closest('button');if(b){tab=b.dataset.tab;render();scrollTo(0,0)}};
+const saveS=n=>{if(!ok){toast('Speichern geht gerade nicht.');return}SV=n;head();put('s',ref.s(),n).catch(fail)};
+function saveSlip(k,v){if(!ok){toast('Speichern geht gerade nicht.');return}const s={...L[mp]};if(v===null||v==='')delete s[k];else s[k]=v;L[mp]=s;head();for(const[x]of SF)if($('d-'+x))$('d-'+x).innerHTML=diff(x);$('year').innerHTML=year();put('l'+mp,ref.l(mp),s).catch(fail)}
+function saveAcc(f,v){if(!ok){toast('Speichern geht gerade nicht.');return}const m=mh,s={...A[m]};if(v===null)delete s[f];else s[f]=v;A[m]=s;head();const k=Kt(m);for(const[x]of AF)$('kd-'+x).innerHTML=cmp(s[x],k[x]);put('a'+m,ref.a(m),s).catch(fail)}
+$('main').addEventListener('change',e=>{const t=e.target,d=t.dataset;
+ if(t.id=='bk-file'){const f=t.files[0];t.value='';if(f)f.text().then(x=>{if(store.count()&&!confirm(_('Die Sicherung ersetzt alle Daten auf diesem Gerät. Fortfahren?')))return;store.import(x);toast('Sicherung eingelesen',()=>store.undo())}).catch(()=>toast('Das ist keine Sicherung von PayCheck.'));return}
+ if(d.acc||(d.st&&d.st!='d')){let v=num(t.value);if(t.value&&v===null){toast('Bitte eine Zahl eintragen.');return}if(v!==null&&['uo','cd'].includes(d.acc))v=Math.abs(v);t.value=v===null?'':F(v);if(d.acc)return saveAcc(d.acc,v);saveS({...S(),acc:{...S().acc,[d.st]:v}});stale=true;return}
+ if(d.st){saveS({...S(),acc:{...S().acc,d:t.value}});stale=true;return}
+ if(d.slip){if(d.slip=='note')return saveSlip('note',t.value);const v=num(t.value);if(t.value&&v===null){toast('Bitte eine Zahl eintragen.');return}t.value=v===null?'':F(v,/r$/.test(d.slip)&&d.slip!='ur'?4:2);saveSlip(d.slip,v)}
+ else if(d.set){const v=d.t==3?t.value:num(t.value,d.t==1);if(v===null||v===''||(d.set=='hrs'&&v<=0)||(['m13','mva'].includes(d.set)&&(v<0||v>12))){t.value=sv(d.set,d.t);toast('Dieser Wert geht nicht.');return}saveS({...S(),[d.set]:d.t==1?+(v/100).toFixed(7):d.t==0?Math.round(v):v});t.value=sv(d.set,d.t)}
+ else if(d.l){const l=S()[d.l].map(x=>({...x})),v=d.k=='v'?num(t.value):t.value;l[d.i][d.k]=v;if(d.k=='v')t.value=v===null?'':F(v);saveS({...S(),[d.l]:l});if(tab=='k')stale=true}});
+$('main').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.lang){lang=d.lang;try{localStorage.lang=lang}catch{}if(ok)saveS({...S(),lang});render()}
+ else if(d.pay||d.tier){if(!ok){toast('Speichern geht gerade nicht.');return}const y=scrollY;saveS({...S(),...(d.pay?{pay:d.pay}:{tier:+d.tier})});render();scrollTo(0,y)}
+ else if(d.bk)backup(d.bk);
+ else if(d.day)ok?open(d.day):toast('Daten sind noch nicht geladen.');
+ else if(d.p){mp=d.p;render();scrollTo(0,0)}
+ else if('neg'in d){const i=$('v-other'),v=num(i.value);if(v){i.value=F(-v);saveSlip('other',-v)}}
+ else if(d.add){if(ok){saveS({...S(),[d.add]:[...S()[d.add],d.add=='shifts'?{t:'Neu',a:'06:45',b:'15:15'}:{d:now().slice(0,7)+'-01',v:null}]});render()}}
+ else if(d.del&&ok){const old=S(),l=[...old[d.del]];l.splice(d.i,1);saveS({...old,[d.del]:l});render();toast('Zeile gelöscht',()=>{saveS(old);render()})}});
+// Daten
+async function boot(){render();const h=window.store;if(!h?.use){say('Vorschau: Eingaben werden hier nicht gespeichert.');return}
+ const late=setTimeout(()=>say('Keine Verbindung zu deinen Daten. Es wird weiter versucht.'),10000);
+ try{const[a,u]=await Promise.all([h.use('db'),h.use('user')]);db=a;uid=u?await u.id():null}catch{}
+ if(!db||!uid){clearTimeout(late);say('Dieser Browser kann keine Daten speichern.');return}
+ const dead=()=>{clearTimeout(late);ok=false;say('Verbindung zu deinen Daten verloren. Öffne die App neu.')};
+ const done=(k,s)=>{if(!s.metadata.fromCache)got[k]=1;if(got.d&&got.l&&got.s&&got.a&&got.m){ok=true;clearTimeout(late);say('')}refresh()};
+ const map=s=>Object.fromEntries(s.docs.map(x=>[x.id,x.data()]));
+ db.collection(base()+'/lists/days').onSnapshot(s=>{DD=map(s);mix();done('d',s)},dead);db.collection(base()+'/lists/months').onSnapshot(s=>{DM=Object.assign({},...s.docs.map(x=>unpack(x.id,x.data().t)));mix();done('m',s)},dead);db.collection(base()+'/lists/acc').onSnapshot(s=>{if(!Object.keys(q).some(k=>k[0]=='a'&&q[k].run))A=map(s);done('a',s)},dead);db.collection(base()+'/lists/slips').onSnapshot(s=>{if(!Object.keys(q).some(k=>k[0]=='l'&&q[k].run))L=map(s);done('l',s)},dead);ref.s().onSnapshot(s=>{if(!q.s?.run){SV=s.exists?s.data():null;if(SV&&TX.includes(SV.lang))lang=SV.lang}done('s',s)},dead)}
+boot();if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script></body></html>
