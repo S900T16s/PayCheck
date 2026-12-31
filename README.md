@@ -27,6 +27,10 @@ You can change the language in the app under "Rates" ("Sätze" in German).
 | `sw.js` | Offline use; increase `V` with every new version |
 | `manifest.webmanifest`, `icons/`, `fonts/` | Name, icon and fonts |
 
+## Problems and ideas
+
+Tap "Report a problem" under "Rates" in the app, or [open an issue](https://github.com/S900T16s/PayCheck/issues/new). Issues are public, so please leave out wages, names and payslips.
+
 ## Support
 
 PayCheck is free. Donations are welcome: https://paypal.me/S900T16s
