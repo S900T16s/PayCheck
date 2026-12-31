@@ -29,7 +29,7 @@ You can change the language in the app under "Rates" ("Sätze" in German).
 
 ## Problems and ideas
 
-Tap "Report a problem" under "Rates" in the app, or [open an issue](https://github.com/S900T16s/PayCheck/issues/new). Issues are public, so please leave out wages, names and payslips.
+Tap "Report a problem" under "Rates" in the app, or use the [report form](https://tally.so/r/laLgjX). No account needed. Please leave out wages, names and payslips.
 
 ## Support
 
