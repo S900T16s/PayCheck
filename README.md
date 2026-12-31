@@ -1,34 +1,38 @@
 # PayCheck
 
-Web-App für Schichtarbeiter in Luxemburg: Schichten eintragen, Lohn berechnen, Abrechnung und Stundenzettel prüfen. Deutsch, Englisch, Französisch.
+A web app for shift workers in Luxembourg: enter your shifts, calculate your pay, and check your payslip and time sheet. Available in English, German and French.
 
-## Installieren (iPhone)
+**Open the app:** https://s900t16s.github.io/PayCheck/
 
-1. Die Seite in Safari öffnen.
-2. „Teilen“ antippen, dann „Zum Home-Bildschirm“.
-3. PayCheck ab jetzt nur noch über das neue Symbol öffnen, denn dort liegen die Daten.
+## Install (iPhone)
 
-## Daten
+1. Open the link in Safari.
+2. Tap "Share", then "Add to Home Screen".
+3. From then on, always open PayCheck from the new icon, because that is where your data is stored.
 
-- Alle Einträge bleiben auf dem Gerät. Es gibt kein Konto, keinen Server und keine Statistik.
-- Es gibt keine automatische Sicherung. Unter „Sätze“ → „Daten sichern“ regelmäßig eine Datei speichern. Nach 7 Tagen erinnert die App daran.
-- **Sicherungsdateien und Abrechnungen nie in dieses Repository hochladen.** Es ist öffentlich.
+You can change the language in the app under "Rates" ("Sätze" in German).
 
-## Dateien
+## Your data
 
-| Datei | Zweck |
+- All entries stay on your device. There is no account, no server and no tracking.
+- There is no automatic backup. Save a file regularly under "Rates" → "Back up data". The app reminds you after 7 days.
+- **Never upload backup files or payslips to this repository.** It is public.
+
+## Files
+
+| File | Purpose |
 |---|---|
-| `index.html` | Oberfläche und Berechnung (zwischen `/*CALC*/` und `/*END*/`) |
-| `store.js` | Speichern, Sichern und Einlesen der Daten |
-| `sw.js` | Offline-Betrieb, bei jeder neuen Version `V` erhöhen |
-| `manifest.webmanifest`, `icons/`, `fonts/` | Name, Symbol, Schriften |
+| `index.html` | Interface and calculation (between `/*CALC*/` and `/*END*/`) |
+| `store.js` | Saves, backs up and restores the data |
+| `sw.js` | Offline use; increase `V` with every new version |
+| `manifest.webmanifest`, `icons/`, `fonts/` | Name, icon and fonts |
 
-## Unterstützen
+## Support
 
-PayCheck ist kostenlos. Spenden: https://paypal.me/S900T16s
+PayCheck is free. Donations are welcome: https://paypal.me/S900T16s
 
-## Hinweis
+## Disclaimer
 
-Alle Beträge sind Schätzungen ohne Gewähr. Maßgeblich sind Abrechnung, Vertrag und Gesetz.
+All amounts are estimates without guarantee. Your payslip, your contract and the law take precedence.
 
-Schriften: Inter und Inter Tight, SIL Open Font License (siehe `fonts/`).
+Fonts: Inter and Inter Tight, SIL Open Font License (see `fonts/`).
